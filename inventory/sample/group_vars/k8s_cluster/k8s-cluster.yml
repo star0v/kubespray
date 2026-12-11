@@ -164,6 +164,8 @@ kube_encrypt_secret_data: false
 # non-critical podsa to also terminate gracefully
 # kubelet_shutdown_grace_period: 60s
 # kubelet_shutdown_grace_period_critical_pods: 20s
+# On Debian-family systemd nodes, raise this limit if the grace period exceeds 90s.
+# kubelet_logind_inhibit_delay: 90s
 
 # DNS configuration.
 # Kubernetes cluster name, also will be used as DNS domain

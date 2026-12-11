@@ -1,0 +1,42 @@
+---
+- name: Check the logind inhibit delay covers the kubelet shutdown grace period
+  vars:
+    # logind also accepts seconds without a suffix.
+    logind_delay: >-
+      {{ kubelet_logind_inhibit_delay | string | regex_replace('^([0-9]+)$', '\g<1>s') }}
+    duration_pattern: '^([0-9]+[hms])+\Z'
+    unit_seconds: {h: 3600, m: 60, s: 1}
+    delay_covers_grace: >-
+      {%- macro seconds(duration) -%}
+      {%- set total = namespace(value=0) -%}
+      {%- for value, unit in duration | regex_findall('(\d+)\s*([hms])') -%}
+      {%- set total.value = total.value + value | int * unit_seconds[unit] -%}
+      {%- endfor -%}
+      {{ total.value }}
+      {%- endmacro -%}
+      {{ seconds(logind_delay) | int >= seconds(kubelet_shutdown_grace_period) | int }}
+  assert:
+    that:
+      - kubelet_shutdown_grace_period | string is match(duration_pattern)
+      - logind_delay | string is match(duration_pattern)
+      - delay_covers_grace
+    fail_msg: >-
+      kubelet_logind_inhibit_delay ({{ kubelet_logind_inhibit_delay }}) must be at least
+      kubelet_shutdown_grace_period ({{ kubelet_shutdown_grace_period }}).
+      Use whole h/m/s components (e.g. 1m30s) or, for the logind delay, seconds without a suffix.
+
+- name: Ensure systemd-logind drop-in directory exists
+  file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    mode: "0755"
+
+# Shadow the package's /usr/lib drop-in by name; 99-kubelet.conf sorts before it.
+- name: Override the logind inhibit delay
+  template:
+    src: unattended-upgrades-logind-maxdelay.conf.j2
+    dest: /etc/systemd/logind.conf.d/unattended-upgrades-logind-maxdelay.conf
+    mode: "0644"
+  notify:
+    - Node | reload systemd-logind
+    - Node | restart kubelet

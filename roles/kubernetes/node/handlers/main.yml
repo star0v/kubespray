@@ -1,4 +1,9 @@
 ---
+# Apply the drop-in before kubelet checks the effective limit at startup.
+- name: Node | reload systemd-logind
+  ansible.builtin.command: systemctl kill --signal=HUP systemd-logind.service
+  changed_when: true
+
 - name: Kubelet | reload systemd
   systemd_service:
     daemon_reload: true

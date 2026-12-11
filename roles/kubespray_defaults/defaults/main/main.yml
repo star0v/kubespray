@@ -324,6 +324,9 @@ kubelet_shutdown_grace_period: 60s
 # kubelet_shutdown_grace_period_critical_pods should be less than kubelet_shutdown_grace_period
 # to give normal pods time to be gracefully evacuated
 kubelet_shutdown_grace_period_critical_pods: 20s
+# On Debian-family systemd hosts, InhibitDelayMaxSec must be >= kubelet_shutdown_grace_period.
+# Use seconds or whole h/m/s components (e.g. 1m30s). A zero grace period leaves logind alone.
+kubelet_logind_inhibit_delay: 90s
 
 # Cloud Provider
 # This variable can only be set to "external" or empty string, otherwise the check will fail.
